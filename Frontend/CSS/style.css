@@ -1,0 +1,35 @@
+body {
+  margin: 0;
+  font-family: Arial;
+  background: linear-gradient(135deg, #0d47a1, #42a5f5);
+  color: white;
+}
+
+header {
+  text-align: center;
+  padding: 40px;
+}
+
+.post {
+  background: white;
+  color: #333;
+  margin: 20px;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.editor {
+  width: 100%;
+  min-height: 200px;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.login-box {
+  max-width: 400px;
+  margin: 100px auto;
+  background: white;
+  padding: 30px;
+  border-radius: 10px;
+  color: black;
+}

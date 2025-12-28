@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EVERLASTING IMPACT</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #0d47a1, #42a5f5);
+  color: white;
+}
+
+header {
+  text-align: center;
+  padding: 30px;
+}
+
+section {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+
+.post {
+  background: white;
+  color: #333;
+  margin: 20px 0;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+button {
+  padding: 10px 15px;
+  background: #0d47a1;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 5px;
+  border: none;
+}
+
+textarea {
+  min-height: 150px;
+}
+
+.hidden {
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>EVERLASTING IMPACT</h1>
+  <p>Plateforme de publication et d’impact durable</p>
+</header>
+
+<!-- PAGE PUBLIQUE -->
+<section id="public">
+  <h2>Articles</h2>
+  <div id="posts"></div>
+  <button onclick="showLogin()">Connexion administrateur</button>
+</section>
+
+<!-- LOGIN ADMIN -->
+<section id="login" class="hidden">
+  <h2>Connexion Admin</h2>
+  <input id="username" placeholder="Nom d'utilisateur">
+  <input id="password" type="password" placeholder="Mot de passe">
+  <button onclick="login()">Se connecter</button>
+  <button onclick="backPublic()">Retour</button>
+</section>
+
+<!-- DASHBOARD ADMIN -->
+<section id="admin" class="hidden">
+  <h2>Dashboard Administrateur</h2>
+
+  <h3>Nouvel article</h3>
+  <input id="title" placeholder="Titre">
+  <textarea id="content" placeholder="Contenu"></textarea>
+  <input type="file" id="media">
+  <button onclick="publish()">Publier</button>
+
+  <h3>Articles publiés</h3>
+  <div id="adminPosts"></div>
+
+  <button onclick="logout()">Déconnexion</button>
+</section>
+
+<script>
+/* CONFIG */
+const API_URL = "http://localhost:3000";
+
+/* NAVIGATION */
+function showLogin() {
+  publicSection(false);
+  document.getElementById("login").classList.remove("hidden");
+}
+
+function backPublic() {
+  document.getElementById("login").classList.add("hidden");
+  publicSection(true);
+}
+
+function publicSection(show) {
+  document.getElementById("public").classList.toggle("hidden", !show);
+}
+
+/* LOAD POSTS */
+function loadPosts() {
+  fetch(API_URL + "/api/posts")
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById("posts");
+      container.innerHTML = "";
+      data.forEach(p => {
+        container.innerHTML += `
+          <div class="post">
+            <h3>${p.title}</h3>
+            <p>${p.content}</p>
+            ${p.media ? `<img src="${API_URL}/uploads/${p.media}" width="100%">` : ""}
+            <button onclick="like(${p.id})">❤️ Like</button>
+          </div>
+        `;
+      });
+    });
+}
+
+/* LIKE */
+function like(id) {
+  fetch(API_URL + "/api/like/" + id, { method: "POST" });
+}
+
+/* LOGIN */
+function login() {
+  fetch(API_URL + "/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: username.value,
+      password: password.value
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (!data.token) {
+      alert("Connexion échouée");
+      return;
+    }
+    localStorage.setItem("token", data.token);
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("admin").classList.remove("hidden");
+    loadAdminPosts();
+  });
+}
+
+/* DASHBOARD */
+function publish() {
+  const token = localStorage.getItem("token");
+  const formData = new FormData();
+  formData.append("title", title.value);
+  formData.append("content", content.value);
+  formData.append("media", media.files[0]);
+
+  fetch(API_URL + "/api/posts", {
+    method: "POST",
+    headers: { Authorization: token },
+    body: formData
+  }).then(() => {
+    title.value = "";
+    content.value = "";
+    loadAdminPosts();
+    loadPosts();
+  });
+}
+
+function loadAdminPosts() {
+  fetch(API_URL + "/api/posts")
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById("adminPosts");
+      container.innerHTML = "";
+      data.forEach(p => {
+        container.innerHTML += `
+          <div class="post">
+            <strong>${p.title}</strong>
+            <button onclick="del(${p.id})">Supprimer</button>
+          </div>
+        `;
+      });
+    });
+}
+
+function del(id) {
+  fetch(API_URL + "/api/posts/" + id, {
+    method: "DELETE",
+    headers: { Authorization: localStorage.getItem("token") }
+  }).then(() => {
+    loadAdminPosts();
+    loadPosts();
+  });
+}
+
+function logout() {
+  localStorage.removeItem("token");
+  document.getElementById("admin").classList.add("hidden");
+  publicSection(true);
+}
+
+/* INIT */
+loadPosts();
+</script>
+
+</body>
+</html>
